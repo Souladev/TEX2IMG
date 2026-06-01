@@ -1,0 +1,17 @@
+# Virtual environments
+venv/
+.venv/
+env/
+Env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# PyInstaller build directories
+build/
+
+# Local configuration containing sensitive API keys
+.env

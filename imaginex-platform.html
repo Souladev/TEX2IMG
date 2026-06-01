@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImagineX — Neural Vision Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #050608;
+    --deep: #080a0f;
+    --panel: #0d1018;
+    --glass: rgba(255,255,255,0.035);
+    --glass-border: rgba(255,255,255,0.07);
+    --glass-hover: rgba(255,255,255,0.06);
+    --cyan: #00e5ff;
+    --cyan-dim: rgba(0,229,255,0.12);
+    --cyan-glow: rgba(0,229,255,0.25);
+    --violet: #7c3aed;
+    --violet-dim: rgba(124,58,237,0.15);
+    --magenta: #e040fb;
+    --magenta-dim: rgba(224,64,251,0.1);
+    --text-primary: #f0f2f5;
+    --text-secondary: #7a8494;
+    --text-muted: #3d4455;
+    --accent-green: #00ffa3;
+    --accent-orange: #ff7043;
+    --border: rgba(255,255,255,0.06);
+    --border-active: rgba(0,229,255,0.35);
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+  }
+
+  body.light-theme {
+    --void: #f4f6f9;
+    --deep: #ffffff;
+    --panel: #eef1f6;
+    --glass: rgba(0,0,0,0.03);
+    --glass-border: rgba(0,0,0,0.07);
+    --glass-hover: rgba(0,0,0,0.05);
+    --cyan: #008ba3;
+    --cyan-dim: rgba(0,139,163,0.1);
+    --cyan-glow: rgba(0,139,163,0.2);
+    --violet: #5b21b6;
+    --violet-dim: rgba(91,33,182,0.1);
+    --magenta: #c026d3;
+    --magenta-dim: rgba(192,38,211,0.08);
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --text-muted: #94a3b8;
+    --border: rgba(0,0,0,0.08);
+    --border-active: rgba(0,139,163,0.35);
+  }
+
+  /* Smooth theme transition */
+  body, .sidebar, .topbar, .panel-left, .bottom-strip, .mode-tab, .prompt-textarea, .neg-textarea, .chip, .res-opt, .action-btn, .topbar-btn, .canvas-area, .canvas-idle, .idle-icon {
+    transition: background 0.3s ease, background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, fill 0.3s ease;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--void);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ─── CANVAS NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.4;
+  }
+
+  /* ─── AMBIENT GRID ─── */
+  .grid-bg {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 20%, transparent 100%);
+  }
+
+  /* ─── AMBIENT BLOBS ─── */
+  .blob {
+    position: fixed; border-radius: 50%; pointer-events: none; filter: blur(90px);
+    animation: blobFloat 12s ease-in-out infinite;
+    z-index: 0;
+  }
+  .blob-1 { width: 480px; height: 480px; background: radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 70%); top: -120px; left: -100px; animation-delay: 0s; }
+  .blob-2 { width: 380px; height: 380px; background: radial-gradient(circle, rgba(0,229,255,0.12) 0%, transparent 70%); top: 30%; right: -80px; animation-delay: -4s; }
+  .blob-3 { width: 300px; height: 300px; background: radial-gradient(circle, rgba(224,64,251,0.1) 0%, transparent 70%); bottom: 10%; left: 20%; animation-delay: -8s; }
+
+  @keyframes blobFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(20px, -30px) scale(1.05); }
+    66% { transform: translate(-15px, 20px) scale(0.95); }
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--void); }
+  ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 2px; }
+
+  /* ─── LAYOUT ─── */
+  .layout { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: 68px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    gap: 8px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+    transition: width 0.35s cubic-bezier(0.16,1,0.3,1);
+    overflow: hidden;
+  }
+  .sidebar:hover { width: 200px; }
+  .sidebar:hover .nav-label { opacity: 1; transform: translateX(0); }
+
+  .logo {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px; flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(0,229,255,0.2);
+    overflow: hidden;
+    padding: 4px;
+  }
+  .logo img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+  }
+
+  .nav-item {
+    width: calc(100% - 16px);
+    height: 42px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center;
+    gap: 12px; padding: 0 10px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    white-space: nowrap;
+  }
+  .nav-item:hover { background: var(--glass); color: var(--text-primary); }
+  .nav-item.active { background: var(--cyan-dim); color: var(--cyan); }
+  .nav-item.active::before {
+    content: '';
+    position: absolute; left: 0; top: 8px; bottom: 8px;
+    width: 2px; background: var(--cyan); border-radius: 2px;
+    box-shadow: 0 0 8px var(--cyan);
+  }
+  .nav-icon { font-size: 18px; flex-shrink: 0; }
+  .nav-label {
+    font-size: 12px; font-weight: 500; letter-spacing: 0.03em;
+    opacity: 0; transform: translateX(-6px);
+    transition: all 0.25s 0.05s;
+    pointer-events: none;
+  }
+  .nav-divider { width: 32px; height: 1px; background: var(--border); margin: 6px 0; flex-shrink: 0; }
+  .nav-spacer { flex: 1; }
+  .nav-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #7c3aed, #00e5ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+
+  /* ─── MAIN AREA ─── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    height: 56px; display: flex; align-items: center;
+    padding: 0 24px; gap: 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,10,15,0.8);
+    backdrop-filter: blur(20px);
+    flex-shrink: 0;
+  }
+  .topbar-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .topbar-spacer { flex: 1; }
+  .model-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 20px;
+    background: var(--glass); border: 1px solid var(--border);
+    font-size: 11px; font-family: var(--font-mono);
+    color: var(--text-secondary);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .model-badge:hover { border-color: var(--border-active); color: var(--cyan); }
+  .model-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); }
+  .topbar-btn {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--glass); border: 1px solid var(--border);
+    color: var(--text-secondary);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 15px; transition: all 0.2s;
+    text-decoration: none;
+  }
+  .topbar-btn:hover { background: var(--glass-hover); color: var(--text-primary); border-color: var(--border-active); }
+
+  /* ─── WORKSPACE ─── */
+  .workspace { flex: 1; display: flex; overflow: hidden; }
+
+  /* ─── LEFT PANEL (prompt area) ─── */
+  .panel-left {
+    width: 420px; flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+    background: rgba(8,10,15,0.6);
+  }
+
+  .panel-section { padding: 20px; border-bottom: 1px solid var(--border); }
+  .panel-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  /* MODE TABS */
+  .mode-tabs { display: flex; gap: 4px; background: var(--panel); border-radius: var(--radius-md); padding: 4px; }
+  .mode-tab {
+    flex: 1; padding: 8px; border-radius: 8px; text-align: center;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    color: var(--text-secondary); transition: all 0.2s;
+    user-select: none;
+  }
+  .mode-tab.active {
+    background: var(--cyan-dim); color: var(--cyan);
+    box-shadow: inset 0 0 0 1px rgba(0,229,255,0.2);
+  }
+  .mode-tab:not(.active):hover { background: var(--glass); color: var(--text-primary); }
+
+  /* PROMPT INPUT */
+  .prompt-wrap { position: relative; }
+  .prompt-textarea {
+    width: 100%; min-height: 120px;
+    background: var(--glass); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 14px;
+    color: var(--text-primary); font-family: var(--font-display);
+    font-size: 14px; line-height: 1.6; resize: none;
+    transition: all 0.2s;
+    outline: none;
+  }
+  .prompt-textarea:focus { border-color: var(--border-active); background: rgba(0,229,255,0.04); box-shadow: 0 0 0 3px rgba(0,229,255,0.06); }
+  .prompt-textarea::placeholder { color: var(--text-muted); }
+
+  .prompt-footer { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .char-count { font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); margin-left: auto; }
+
+  /* NEGATIVE PROMPT */
+  .neg-toggle {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-secondary);
+    cursor: pointer; user-select: none;
+    transition: color 0.2s;
+  }
+  .neg-toggle:hover { color: var(--text-primary); }
+  .neg-toggle .arrow { font-size: 10px; transition: transform 0.2s; }
+  .neg-toggle.open .arrow { transform: rotate(90deg); }
+  .neg-area { display: none; margin-top: 10px; }
+  .neg-area.open { display: block; }
+  .neg-textarea {
+    width: 100%; min-height: 60px;
+    background: rgba(255,70,70,0.05); border: 1px solid rgba(255,70,70,0.15);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    color: var(--text-primary); font-family: var(--font-display);
+    font-size: 13px; line-height: 1.5; resize: none; outline: none;
+    transition: all 0.2s;
+  }
+  .neg-textarea:focus { border-color: rgba(255,70,70,0.35); }
+
+  /* STYLE CHIPS */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 5px 12px; border-radius: 20px;
+    border: 1px solid var(--border);
+    font-size: 11px; font-weight: 500; cursor: pointer;
+    color: var(--text-secondary); background: transparent;
+    transition: all 0.18s; user-select: none;
+  }
+  .chip:hover { border-color: rgba(0,229,255,0.3); color: var(--cyan); background: var(--cyan-dim); }
+  .chip.selected { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); box-shadow: 0 0 0 1px rgba(0,229,255,0.15); }
+
+  /* SLIDERS */
+  .param-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .param-row:last-child { margin-bottom: 0; }
+  .param-label { font-size: 12px; color: var(--text-secondary); width: 90px; flex-shrink: 0; }
+  .param-slider { flex: 1; -webkit-appearance: none; height: 3px; border-radius: 2px; background: var(--border); outline: none; cursor: pointer; }
+  .param-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--cyan);
+    cursor: pointer; transition: transform 0.15s;
+    box-shadow: 0 0 8px var(--cyan-glow);
+  }
+  .param-slider:hover::-webkit-slider-thumb { transform: scale(1.25); }
+  .param-val { font-size: 11px; font-family: var(--font-mono); color: var(--cyan); width: 36px; text-align: right; }
+
+  /* RESOLUTION */
+  .res-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+  .res-opt {
+    padding: 8px 4px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    text-align: center; cursor: pointer;
+    font-size: 11px; font-family: var(--font-mono);
+    color: var(--text-secondary); transition: all 0.18s;
+  }
+  .res-opt .aspect { font-size: 14px; font-weight: 600; display: block; margin-bottom: 2px; }
+  .res-opt:hover { border-color: rgba(0,229,255,0.3); color: var(--text-primary); }
+  .res-opt.selected { border-color: var(--cyan); background: var(--cyan-dim); color: var(--cyan); }
+
+  /* GENERATE BUTTON */
+  .generate-section { padding: 16px 20px; }
+  .btn-generate {
+    width: 100%; padding: 14px; border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    border: none; color: #fff;
+    font-family: var(--font-display); font-size: 14px; font-weight: 700;
+    letter-spacing: 0.06em; cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: all 0.3s; text-transform: uppercase;
+    box-shadow: 0 0 30px rgba(0,229,255,0.2);
+  }
+  .btn-generate::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .btn-generate:hover::before { opacity: 1; }
+  .btn-generate:hover { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(0,229,255,0.3); }
+  .btn-generate:active { transform: translateY(0); }
+  .btn-generate.loading { animation: btnPulse 1.5s ease-in-out infinite; }
+  @keyframes btnPulse {
+    0%, 100% { box-shadow: 0 0 20px rgba(0,229,255,0.2); }
+    50% { box-shadow: 0 0 40px rgba(0,229,255,0.5); }
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-secondary {
+    flex: 1; padding: 10px; border-radius: var(--radius-sm);
+    background: var(--glass); border: 1px solid var(--border);
+    color: var(--text-secondary); font-family: var(--font-display);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.03em;
+  }
+  .btn-secondary:hover { background: var(--glass-hover); color: var(--text-primary); border-color: var(--border-active); }
+
+  /* ─── RIGHT PANEL (canvas/output) ─── */
+  .panel-right {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* OUTPUT AREA */
+  .canvas-area {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(124,58,237,0.04) 0%, transparent 70%);
+  }
+
+  /* IDLE STATE */
+  .canvas-idle {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    animation: fadeIn 0.6s ease;
+  }
+  .idle-icon {
+    width: 80px; height: 80px; border-radius: 20px;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; position: relative;
+    animation: idleFloat 3s ease-in-out infinite;
+  }
+  .idle-icon::after {
+    content: '';
+    position: absolute; inset: -1px; border-radius: 20px;
+    background: linear-gradient(135deg, rgba(0,229,255,0.2), rgba(124,58,237,0.2), transparent);
+    z-index: -1;
+  }
+  @keyframes idleFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .idle-text { font-size: 15px; color: var(--text-secondary); text-align: center; line-height: 1.6; }
+  .idle-sub { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
+
+  /* GENERATED IMAGE */
+  .canvas-output {
+    display: none; position: relative; width: 100%; height: 100%;
+    align-items: center; justify-content: center;
+  }
+  .canvas-output.visible { display: flex; }
+  .output-img {
+    max-width: 85%; max-height: 85%;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 80px rgba(0,229,255,0.1), 0 30px 60px rgba(0,0,0,0.6);
+    animation: imgReveal 0.6s cubic-bezier(0.16,1,0.3,1);
+    object-fit: contain;
+  }
+  @keyframes imgReveal {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* IMAGE ACTION TOOLBAR */
+  .img-actions {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 8px;
+    background: rgba(8,10,15,0.85); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 40px;
+    padding: 8px 12px;
+  }
+  .img-actions.visible { display: flex; }
+  .action-btn {
+    padding: 6px 16px; border-radius: 20px;
+    background: transparent; border: none;
+    color: var(--text-secondary); font-family: var(--font-display);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.18s; gap: 6px; display: flex; align-items: center;
+  }
+  .action-btn:hover { color: var(--text-primary); background: var(--glass); }
+  .action-btn.cyan { color: var(--cyan); }
+  .action-btn.cyan:hover { background: var(--cyan-dim); }
+
+  /* LOADING STATE */
+  .canvas-loading {
+    display: none; flex-direction: column; align-items: center; gap: 24px;
+  }
+  .canvas-loading.visible { display: flex; }
+  .loading-ring {
+    width: 72px; height: 72px; position: relative;
+  }
+  .loading-ring::before, .loading-ring::after {
+    content: ''; position: absolute; inset: 0;
+    border-radius: 50%; border: 1.5px solid transparent;
+  }
+  .loading-ring::before {
+    border-top-color: var(--cyan);
+    animation: spin 1s linear infinite;
+  }
+  .loading-ring::after {
+    border-bottom-color: var(--violet);
+    animation: spin 1.5s linear infinite reverse;
+    inset: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: var(--text-secondary); font-family: var(--font-mono); letter-spacing: 0.05em; }
+  .loading-progress {
+    width: 200px; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden;
+  }
+  .loading-bar {
+    height: 100%; background: linear-gradient(90deg, var(--violet), var(--cyan));
+    border-radius: 1px; width: 0%;
+    animation: loadBar 3s ease-in-out forwards;
+  }
+  @keyframes loadBar {
+    0% { width: 0%; } 30% { width: 35%; } 60% { width: 65%; } 85% { width: 88%; } 100% { width: 95%; }
+  }
+
+  /* ─── BOTTOM STRIP: VARIATIONS / HISTORY ─── */
+  .bottom-strip {
+    height: 110px; border-top: 1px solid var(--border);
+    background: rgba(8,10,15,0.8); display: flex; align-items: center;
+    padding: 0 20px; gap: 12px; overflow-x: auto; flex-shrink: 0;
+  }
+  .bottom-strip::-webkit-scrollbar { height: 3px; }
+  .strip-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-muted);
+    writing-mode: vertical-rl; flex-shrink: 0;
+  }
+  .thumb {
+    width: 80px; height: 80px; border-radius: 10px;
+    background: var(--glass); border: 1px solid var(--border);
+    flex-shrink: 0; cursor: pointer;
+    overflow: hidden; position: relative;
+    transition: all 0.2s;
+  }
+  .thumb:hover { border-color: var(--border-active); transform: scale(1.05); }
+  .thumb.active { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,0.25); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-placeholder {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: var(--text-muted);
+  }
+  .thumb-new {
+    width: 80px; height: 80px; border-radius: 10px;
+    background: transparent; border: 1px dashed var(--border);
+    flex-shrink: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 22px;
+    transition: all 0.2s;
+  }
+  .thumb-new:hover { border-color: rgba(0,229,255,0.3); color: var(--cyan); }
+
+  /* ─── IMAGE UPLOAD ZONE ─── */
+  .upload-zone {
+    border: 1.5px dashed rgba(0,229,255,0.2);
+    border-radius: var(--radius-md);
+    padding: 20px; text-align: center;
+    cursor: pointer; transition: all 0.2s;
+    background: rgba(0,229,255,0.02);
+    display: none;
+  }
+  .upload-zone.visible { display: block; }
+  .upload-zone:hover { border-color: rgba(0,229,255,0.5); background: rgba(0,229,255,0.04); }
+  .upload-zone.dragover { border-color: var(--cyan); background: var(--cyan-dim); }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-text { font-size: 12px; color: var(--text-secondary); }
+  .upload-sub { font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: var(--font-mono); }
+  .upload-input { display: none; }
+
+  /* ─── STATUS BAR ─── */
+  .status-bar {
+    position: absolute; top: 16px; right: 16px;
+    background: rgba(8,10,15,0.85); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 20px;
+    padding: 6px 14px; font-size: 11px; font-family: var(--font-mono);
+    color: var(--text-secondary); display: none; gap: 8px; align-items: center;
+  }
+  .status-bar.visible { display: flex; }
+  .status-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .status-dot.green { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); }
+  .status-dot.pulse { animation: dotPulse 1s ease-in-out infinite; }
+  @keyframes dotPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    background: rgba(8,10,15,0.95); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 18px; font-size: 13px; color: var(--text-primary);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.35s cubic-bezier(0.16,1,0.3,1);
+    pointer-events: none; display: flex; align-items: center; gap: 10px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 16px; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 5000;
+    background: rgba(5,6,8,0.85); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.visible { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius-xl); padding: 28px;
+    width: 460px; max-width: 92vw;
+    animation: modalIn 0.35s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.94); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .modal-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.6; }
+  .modal-input {
+    width: 100%; padding: 12px 14px; border-radius: var(--radius-md);
+    background: var(--glass); border: 1px solid var(--border);
+    color: var(--text-primary); font-family: var(--font-display);
+    font-size: 14px; outline: none; transition: all 0.2s;
+    margin-bottom: 16px;
+  }
+  .modal-input:focus { border-color: var(--border-active); }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-cancel {
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    background: var(--glass); border: 1px solid var(--border);
+    color: var(--text-secondary); font-family: var(--font-display);
+    font-size: 13px; cursor: pointer; transition: all 0.2s;
+  }
+  .modal-cancel:hover { color: var(--text-primary); }
+  .modal-confirm {
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    border: none; color: #fff; font-family: var(--font-display);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-confirm:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ─── ENDPOINT PANEL (debug/dev) ─── */
+  .endpoints-panel {
+    position: fixed; right: 0; top: 0; bottom: 0; width: 340px; z-index: 4000;
+    background: var(--deep); border-left: 1px solid var(--border);
+    transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.16,1,0.3,1);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .endpoints-panel.open { transform: translateX(0); }
+  .ep-header {
+    padding: 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ep-title { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; color: var(--text-primary); }
+  .ep-close { background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 18px; }
+  .ep-scroll { flex: 1; overflow-y: auto; padding: 16px; }
+  .ep-item { margin-bottom: 16px; }
+  .ep-method {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    margin-right: 8px; margin-bottom: 4px;
+  }
+  .ep-method.post { background: rgba(0,229,255,0.15); color: var(--cyan); }
+  .ep-method.get { background: rgba(0,255,163,0.12); color: var(--accent-green); }
+  .ep-method.put { background: rgba(255,112,67,0.12); color: var(--accent-orange); }
+  .ep-method.delete { background: rgba(224,64,251,0.12); color: var(--magenta); }
+  .ep-path { font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary); }
+  .ep-desc { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+  .ep-divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .ep-section-title { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+
+  /* ─── UTILITIES ─── */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  select option { background: var(--panel); color: var(--text-primary); }
+</style>
+</head>
+<body>
+<h2 class="sr-only">ImagineX — AI text-to-image generation platform with prompt controls, style options, and canvas output</h2>
+
+<!-- Ambient Background -->
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="blob blob-1" aria-hidden="true"></div>
+<div class="blob blob-2" aria-hidden="true"></div>
+<div class="blob blob-3" aria-hidden="true"></div>
+
+<div class="layout">
+
+  <!-- ─── SIDEBAR ─── -->
+  <nav class="sidebar" aria-label="Main navigation">
+    <div class="logo" title="ImagineX"><img src="/static/LOGO.png" alt="ImagineX Logo"></div>
+
+    <a class="nav-item active" title="Generate" onclick="switchMode('generate')">
+      <span class="nav-icon">✦</span><span class="nav-label">Generate</span>
+    </a>
+    <a class="nav-item" title="Gallery" onclick="openGallery()">
+      <span class="nav-icon">◫</span><span class="nav-label">Gallery</span>
+    </a>
+    <a class="nav-item" title="Edit" onclick="switchMode('edit')">
+      <span class="nav-icon">◈</span><span class="nav-label">Edit</span>
+    </a>
+    <a class="nav-item" title="Upscale" onclick="switchMode('upscale')">
+      <span class="nav-icon">⊞</span><span class="nav-label">Upscale</span>
+    </a>
+    <div class="nav-divider"></div>
+    <a class="nav-item" title="API Docs" onclick="toggleEndpoints()">
+      <span class="nav-icon">⟨⟩</span><span class="nav-label">API</span>
+    </a>
+    <a class="nav-item" title="Settings" onclick="openSettings()">
+      <span class="nav-icon">⚙</span><span class="nav-label">Settings</span>
+    </a>
+    <div class="nav-spacer"></div>
+    <div class="nav-avatar" title="Profile">SN</div>
+  </nav>
+
+  <!-- ─── MAIN ─── -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <span class="topbar-title" id="mode-title">Text → Image</span>
+      <div class="topbar-spacer"></div>
+      <div class="model-badge" onclick="cycleModel()">
+        <span class="model-dot"></span>
+        <span id="model-name">SDXL-Turbo</span>
+        <span style="color:var(--text-muted);">▾</span>
+      </div>
+      <button class="topbar-btn" title="API Endpoints" onclick="toggleEndpoints()">⟨⟩</button>
+      <button class="topbar-btn" title="Toggle Theme" id="themeToggleBtn" onclick="toggleTheme()">☼</button>
+      <button class="topbar-btn" title="Fullscreen" onclick="toggleFullscreen()">⤢</button>
+    </header>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+
+      <!-- LEFT PANEL -->
+      <aside class="panel-left">
+
+        <!-- MODE TABS -->
+        <div class="panel-section">
+          <div class="mode-tabs">
+            <div class="mode-tab active" id="tab-txt2img" onclick="setTab('txt2img')">Text</div>
+            <div class="mode-tab" id="tab-img2img" onclick="setTab('img2img')">Image</div>
+            <div class="mode-tab" id="tab-inpaint" onclick="setTab('inpaint')">Inpaint</div>
+            <div class="mode-tab" id="tab-canny" onclick="setTab('canny')">ControlNet</div>
+          </div>
+        </div>
+
+        <!-- IMAGE UPLOAD (shown for img2img/inpaint) -->
+        <div class="panel-section" id="upload-section" style="display:none;">
+          <div class="panel-label">Source Image</div>
+          <div class="upload-zone visible" id="uploadZone"
+               ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)"
+               onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon" id="uploadIcon">⤒</div>
+            <div class="upload-text" id="uploadText">Drop image or click to upload</div>
+            <div class="upload-sub">PNG, JPG, WebP · Max 10MB</div>
+          </div>
+          <input type="file" id="fileInput" class="upload-input" accept="image/*" onchange="handleFileSelect(event)">
+        </div>
+
+        <!-- PROMPT -->
+        <div class="panel-section">
+          <div class="panel-label">Prompt</div>
+          <div class="prompt-wrap">
+            <textarea class="prompt-textarea" id="promptInput" placeholder="Describe your vision with vivid detail — subjects, lighting, mood, composition, style…" oninput="updateCharCount()"></textarea>
+            <div class="prompt-footer">
+              <button class="chip" onclick="openEnhanceModal()" style="padding:4px 10px; font-size:10px;">✦ Enhance</button>
+              <button class="chip" onclick="randomPrompt()" style="padding:4px 10px; font-size:10px;">⟳ Inspire</button>
+              <span class="char-count" id="charCount">0 / 500</span>
+            </div>
+          </div>
+
+          <!-- NEGATIVE PROMPT -->
+          <div class="neg-toggle" id="negToggle" onclick="toggleNeg()" style="margin-top:14px;">
+            <span class="arrow" id="negArrow">▶</span>
+            <span>Negative Prompt</span>
+          </div>
+          <div class="neg-area" id="negArea">
+            <textarea class="neg-textarea" id="negInput" placeholder="What to exclude: blurry, deformed hands, watermark, text…"></textarea>
+          </div>
+        </div>
+
+        <!-- STYLE PRESETS -->
+        <div class="panel-section">
+          <div class="panel-label">Style Preset</div>
+          <div class="chips" id="styleChips">
+            <div class="chip selected" onclick="selectChip(this, 'style')">Photorealistic</div>
+            <div class="chip" onclick="selectChip(this, 'style')">Cinematic</div>
+            <div class="chip" onclick="selectChip(this, 'style')">Anime</div>
+            <div class="chip" onclick="selectChip(this, 'style')">Concept Art</div>
+            <div class="chip" onclick="selectChip(this, 'style')">Oil Painting</div>
+            <div class="chip" onclick="selectChip(this, 'style')">3D Render</div>
+            <div class="chip" onclick="selectChip(this, 'style')">Sketch</div>
+            <div class="chip" onclick="selectChip(this, 'style')">Pixel Art</div>
+          </div>
+        </div>
+
+        <!-- LIGHTING -->
+        <div class="panel-section">
+          <div class="panel-label">Lighting</div>
+          <div class="chips">
+            <div class="chip selected" onclick="selectChip(this, 'lighting')">Natural</div>
+            <div class="chip" onclick="selectChip(this, 'lighting')">Golden Hour</div>
+            <div class="chip" onclick="selectChip(this, 'lighting')">Neon</div>
+            <div class="chip" onclick="selectChip(this, 'lighting')">Studio</div>
+            <div class="chip" onclick="selectChip(this, 'lighting')">Volumetric</div>
+          </div>
+        </div>
+
+        <!-- PARAMETERS -->
+        <div class="panel-section">
+          <div class="panel-label">Parameters</div>
+          <div class="param-row">
+            <span class="param-label">Guidance</span>
+            <input type="range" class="param-slider" id="cfg" min="1" max="20" value="7.5" step="0.5" oninput="updateParam('cfgVal', this.value)">
+            <span class="param-val" id="cfgVal">7.5</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">Steps</span>
+            <input type="range" class="param-slider" id="steps" min="10" max="80" value="30" step="5" oninput="updateParam('stepsVal', this.value)">
+            <span class="param-val" id="stepsVal">30</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">Strength</span>
+            <input type="range" class="param-slider" id="strength" min="0" max="1" value="0.75" step="0.05" oninput="updateParam('strengthVal', this.value)">
+            <span class="param-val" id="strengthVal">0.75</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">Seed</span>
+            <input type="range" class="param-slider" id="seed" min="-1" max="9999999" value="-1" step="1" oninput="updateParam('seedVal', this.value === '-1' ? '∞' : this.value)">
+            <span class="param-val" id="seedVal">∞</span>
+          </div>
+        </div>
+
+        <!-- RESOLUTION -->
+        <div class="panel-section">
+          <div class="panel-label">Output Size</div>
+          <div class="res-grid">
+            <div class="res-opt selected" onclick="selectRes(this, '512×512')">
+              <span class="aspect">1:1</span>512×512
+            </div>
+            <div class="res-opt" onclick="selectRes(this, '768×512')">
+              <span class="aspect">3:2</span>768×512
+            </div>
+            <div class="res-opt" onclick="selectRes(this, '512×768')">
+              <span class="aspect">2:3</span>512×768
+            </div>
+            <div class="res-opt" onclick="selectRes(this, '1024×576')">
+              <span class="aspect">16:9</span>1024×576
+            </div>
+            <div class="res-opt" onclick="selectRes(this, '576×1024')">
+              <span class="aspect">9:16</span>576×1024
+            </div>
+            <div class="res-opt" onclick="selectRes(this, '1024×1024')">
+              <span class="aspect">HD</span>1024×1024
+            </div>
+          </div>
+        </div>
+
+        <!-- BATCH -->
+        <div class="panel-section">
+          <div class="panel-label">Batch Count</div>
+          <div class="chips" id="batchChips">
+            <div class="chip selected" onclick="selectChip(this, 'batch')">×1</div>
+            <div class="chip" onclick="selectChip(this, 'batch')">×2</div>
+            <div class="chip" onclick="selectChip(this, 'batch')">×4</div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- RIGHT PANEL -->
+      <main class="panel-right">
+
+        <!-- CANVAS AREA -->
+        <div class="canvas-area" id="canvasArea">
+
+          <!-- Status Bar -->
+          <div class="status-bar" id="statusBar">
+            <span class="status-dot green pulse" id="statusDot"></span>
+            <span id="statusText">Generating…</span>
+          </div>
+
+          <!-- Idle -->
+          <div class="canvas-idle" id="canvasIdle">
+            <div class="idle-icon">✦</div>
+            <div class="idle-text">
+              Describe your image and<br>press Generate to begin
+            </div>
+            <div class="idle-sub">SDXL-Turbo · CUDA · Ready</div>
+          </div>
+
+          <!-- Loading -->
+          <div class="canvas-loading" id="canvasLoading">
+            <div class="loading-ring"></div>
+            <div class="loading-text" id="loadingText">Synthesizing latent space…</div>
+            <div class="loading-progress">
+              <div class="loading-bar" id="loadingBar"></div>
+            </div>
+          </div>
+
+          <!-- Output -->
+          <div class="canvas-output" id="canvasOutput">
+            <img class="output-img" id="outputImg" src="" alt="Generated image">
+          </div>
+
+          <!-- Image Actions -->
+          <div class="img-actions" id="imgActions">
+            <button class="action-btn cyan" onclick="callVariations()">⟳ Variations</button>
+            <button class="action-btn" onclick="callUpscale()">⊞ Upscale 4×</button>
+            <button class="action-btn" onclick="callEdit()">◈ Edit</button>
+            <button class="action-btn" onclick="downloadImage()">⤓ Save</button>
+            <button class="action-btn" onclick="copyToClipboard()">⧉ Copy</button>
+          </div>
+        </div>
+
+        <!-- HISTORY STRIP -->
+        <div class="bottom-strip">
+          <span class="strip-label">History</span>
+          <div class="thumb active" id="thumb-0"><div class="thumb-placeholder" id="thumb-placeholder-0">✦</div></div>
+          <div class="thumb" id="thumb-1"><div class="thumb-placeholder">◫</div></div>
+          <div class="thumb" id="thumb-2"><div class="thumb-placeholder">◫</div></div>
+          <div class="thumb" id="thumb-3"><div class="thumb-placeholder">◫</div></div>
+          <div class="thumb-new" onclick="triggerNewGeneration()" title="New generation">＋</div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- ─── ENDPOINTS PANEL ─── -->
+<div class="endpoints-panel" id="endpointsPanel">
+  <div class="ep-header">
+    <span class="ep-title">⟨⟩ API Endpoints</span>
+    <button class="ep-close" onclick="toggleEndpoints()">✕</button>
+  </div>
+  <div class="ep-scroll">
+
+    <div class="ep-section-title">Generation</div>
+
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/generate</code>
+      <div class="ep-desc">Text-to-image generation. Body: <code>{ prompt, negative_prompt, model, cfg_scale, steps, seed, width, height, style, batch_count }</code></div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/img2img</code>
+      <div class="ep-desc">Image-to-image transformation. Body: <code>{ init_image_b64, prompt, strength, cfg_scale, steps, seed }</code></div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/inpaint</code>
+      <div class="ep-desc">Inpainting with mask. Body: <code>{ image_b64, mask_b64, prompt, cfg_scale, steps, seed }</code></div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/controlnet</code>
+      <div class="ep-desc">ControlNet-guided generation. Body: <code>{ control_image_b64, control_type, prompt, cfg_scale, steps, seed }</code></div>
+    </div>
+
+    <div class="ep-divider"></div>
+    <div class="ep-section-title">Post-Processing</div>
+
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/upscale</code>
+      <div class="ep-desc">Real-ESRGAN upscaling. Body: <code>{ image_b64, scale_factor, model }</code></div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/variations</code>
+      <div class="ep-desc">Generate variations from image. Body: <code>{ image_b64, variation_strength, count, seed }</code></div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/enhance-prompt</code>
+      <div class="ep-desc">AI prompt enhancement. Body: <code>{ prompt, style_hint }</code> → Returns enriched prompt.</div>
+    </div>
+
+    <div class="ep-divider"></div>
+    <div class="ep-section-title">Models & Config</div>
+
+    <div class="ep-item">
+      <span class="ep-method get">GET</span><code class="ep-path">/api/v1/models</code>
+      <div class="ep-desc">List available diffusion models, their capabilities and constraints.</div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method get">GET</span><code class="ep-path">/api/v1/styles</code>
+      <div class="ep-desc">Fetch available style presets and their LoRA weights.</div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method get">GET</span><code class="ep-path">/api/v1/status</code>
+      <div class="ep-desc">GPU status, queue depth, and estimated wait time.</div>
+    </div>
+
+    <div class="ep-divider"></div>
+    <div class="ep-section-title">History & Assets</div>
+
+    <div class="ep-item">
+      <span class="ep-method get">GET</span><code class="ep-path">/api/v1/history</code>
+      <div class="ep-desc">Paginated generation history. Query: <code>?page=1&limit=20&user_id=…</code></div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method get">GET</span><code class="ep-path">/api/v1/image/:id</code>
+      <div class="ep-desc">Fetch image by generation ID.</div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method delete">DELETE</span><code class="ep-path">/api/v1/image/:id</code>
+      <div class="ep-desc">Delete a generated image by ID.</div>
+    </div>
+    <div class="ep-item">
+      <span class="ep-method post">POST</span><code class="ep-path">/api/v1/image/:id/save</code>
+      <div class="ep-desc">Persist image to user gallery.</div>
+    </div>
+
+    <div class="ep-divider"></div>
+    <div class="ep-section-title">Streaming</div>
+
+    <div class="ep-item">
+      <span class="ep-method get">GET</span><code class="ep-path">/api/v1/stream/:jobId</code>
+      <div class="ep-desc">SSE stream for live generation progress. Events: <code>progress</code>, <code>preview</code>, <code>complete</code>, <code>error</code>.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── ENHANCE MODAL ─── -->
+<div class="modal-overlay" id="enhanceModal">
+  <div class="modal">
+    <div class="modal-title">✦ Enhance Prompt</div>
+    <div class="modal-sub">Your current prompt will be sent to the AI to add cinematic detail, lighting cues, and technical photography terms.</div>
+    <input class="modal-input" id="enhanceInput" placeholder="Paste or type your prompt…">
+    <div class="modal-footer">
+      <button class="modal-cancel" onclick="closeModal('enhanceModal')">Cancel</button>
+      <button class="modal-confirm" onclick="runEnhance()">Enhance →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TOAST ─── -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✓</span>
+  <span id="toastMsg">Done</span>
+</div>
+
+<script>
+// ─── STATE ───
+const state = {
+  currentTab: 'txt2img',
+  currentMode: 'generate',
+  isGenerating: false,
+  currentModel: 0,
+  selectedRes: '512×512',
+  selectedStyle: 'Photorealistic',
+  history: [],
+};
+
+const MODELS = ['SDXL-Turbo', 'SDXL-Base', 'SD-3.5', 'Flux.1-Dev', 'Flux.1-Schnell', 'PlaygroundV3'];
+const LOADING_MESSAGES = [
+  'Synthesizing latent space…',
+  'Diffusing noise into signal…',
+  'Upsampling feature maps…',
+  'Rendering attention layers…',
+  'Decoding VAE output…',
+  'Finalizing composition…',
+];
+
+const SAMPLE_PROMPTS = [
+  "A lone astronaut standing at the edge of a crystalline alien ocean, twin moons rising, volumetric fog, golden hour lighting, ultra-detailed, 8K",
+  "Cyberpunk Tokyo rooftop at midnight, rain-soaked neon reflections, holographic billboards, depth of field, cinematic color grading",
+  "A bioluminescent forest at dusk, glowing mushrooms, ethereal light shafts through ancient trees, fantasy concept art, highly detailed",
+  "Futuristic brutalist architecture, monolithic concrete towers, overgrown with vegetation, overcast sky, documentary photography style",
+  "Macro photography of a droplet suspended mid-air, vivid gradient bokeh background, studio lighting, 200mm lens",
+  "An oil painting of a medieval scholar surrounded by floating arcane manuscripts, candlelight, dramatic chiaroscuro, Rembrandt style",
+];
+
+// ─── API ADAPTER ───
+// All endpoints map to these async functions — wire to your backend
+const API_BASE = 'http://localhost:8000/api/v1';
+
+async function apiGenerate(payload) {
+  const res = await fetch(`${API_BASE}/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  return res.json();
+}
+
+async function apiImg2Img(payload) {
+  const res = await fetch(`${API_BASE}/img2img`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  return res.json();
+}
+
+async function apiInpaint(payload) {
+  const res = await fetch(`${API_BASE}/inpaint`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  return res.json();
+}
+
+async function apiControlNet(payload) {
+  const res = await fetch(`${API_BASE}/controlnet`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  return res.json();
+}
+
+async function apiUpscale(payload) {
+  const res = await fetch(`${API_BASE}/upscale`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  return res.json();
+}
+
+async function apiVariations(payload) {
+  const res = await fetch(`${API_BASE}/variations`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  return res.json();
+}
+
+async function apiEnhancePrompt(prompt) {
+  const res = await fetch(`${API_BASE}/enhance-prompt`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({prompt}) });
+  return res.json();
+}
+
+async function apiGetModels() {
+  const res = await fetch(`${API_BASE}/models`);
+  return { models: await res.json() };
+}
+
+async function apiGetStatus() {
+  const res = await fetch(`${API_BASE}/status`);
+  return res.json();
+}
+
+// ─── MOCK GENERATOR (replace with real fetch calls) ───
+async function mockGenerate(payload) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      // Placeholder gradient images simulating output
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const hues = [[240,280],[180,220],[300,340],[160,200]];
+      const [h1, h2] = hues[Math.floor(Math.random() * hues.length)];
+      const grad = ctx.createRadialGradient(256,256,30,256,256,350);
+      grad.addColorStop(0, `hsl(${h1},80%,15%)`);
+      grad.addColorStop(0.5, `hsl(${(h1+h2)/2},70%,10%)`);
+      grad.addColorStop(1, `hsl(${h2},90%,5%)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0,0,512,512);
+      // Add some visual noise
+      for(let i=0;i<3000;i++){
+        ctx.fillStyle = `hsla(${h1+Math.random()*60},80%,${50+Math.random()*30}%,${0.02+Math.random()*0.08})`;
+        const x=Math.random()*512, y=Math.random()*512, r=1+Math.random()*4;
+        ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+      }
+      // Glowing center
+      const glow = ctx.createRadialGradient(256,256,0,256,256,180);
+      glow.addColorStop(0, `hsla(${h1},90%,70%,0.15)`);
+      glow.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0,0,512,512);
+      resolve({ success: true, image_url: canvas.toDataURL('image/png'), seed: Math.floor(Math.random()*9999999) });
+    }, 3200);
+  });
+}
+
+// ─── GENERATE FLOW ───
+async function generate() {
+  if(state.isGenerating) return;
+  const prompt = document.getElementById('promptInput').value.trim();
+  if(!prompt) { showToast('⚠', 'Enter a prompt first'); return; }
+
+  state.isGenerating = true;
+
+  const btn = document.getElementById('generateBtn');
+  btn.textContent = '◌ Generating…';
+  btn.classList.add('loading');
+
+  showState('loading');
+  startLoadingMessages();
+
+  const payload = buildPayload();
+
+  try {
+    let result;
+    switch(state.currentTab) {
+      case 'img2img': result = await apiImg2Img(payload); break;
+      case 'inpaint': result = await apiInpaint(payload); break;
+      case 'canny': result = await apiControlNet(payload); break;
+      default: result = await apiGenerate(payload);
+    }
+
+    if(result.success) {
+      displayResult(result.image_url);
+      showToast('✦', 'Image generated · Seed ' + result.seed);
+      addToHistory(result.image_url);
+    } else {
+      showState('idle');
+      showToast('⚠', 'Generation failed');
+    }
+  } catch(err) {
+    console.error(err);
+    showState('idle');
+    showToast('⚠', 'Connection error');
+  } finally {
+    state.isGenerating = false;
+    btn.textContent = '✦ Generate';
+    btn.classList.remove('loading');
+  }
+}
+
+function buildPayload() {
+  return {
+    prompt: document.getElementById('promptInput').value,
+    negative_prompt: document.getElementById('negInput').value,
+    cfg_scale: parseFloat(document.getElementById('cfg').value),
+    steps: parseInt(document.getElementById('steps').value),
+    strength: parseFloat(document.getElementById('strength').value),
+    seed: parseInt(document.getElementById('seed').value),
+    resolution: state.selectedRes,
+    style: state.selectedStyle,
+    model: MODELS[state.currentModel],
+  };
+}
+
+let loadingInterval;
+function startLoadingMessages() {
+  let i = 0;
+  const el = document.getElementById('loadingText');
+  el.textContent = LOADING_MESSAGES[0];
+  loadingInterval = setInterval(() => {
+    i = (i + 1) % LOADING_MESSAGES.length;
+    el.style.opacity = 0;
+    setTimeout(() => { el.textContent = LOADING_MESSAGES[i]; el.style.opacity = 1; }, 200);
+  }, 900);
+}
+
+function displayResult(url) {
+  clearInterval(loadingInterval);
+  document.getElementById('outputImg').src = url;
+  showState('output');
+
+  // Reset loading bar
+  const bar = document.getElementById('loadingBar');
+  bar.style.width = '100%';
+  setTimeout(() => { bar.style.width = '0%'; bar.style.animation = 'none'; }, 500);
+}
+
+function showState(state) {
+  const idle = document.getElementById('canvasIdle');
+  const loading = document.getElementById('canvasLoading');
+  const output = document.getElementById('canvasOutput');
+  const actions = document.getElementById('imgActions');
+  const status = document.getElementById('statusBar');
+
+  idle.style.display = state === 'idle' ? 'flex' : 'none';
+  loading.classList.toggle('visible', state === 'loading');
+  output.classList.toggle('visible', state === 'output');
+  actions.classList.toggle('visible', state === 'output');
+  status.classList.toggle('visible', state === 'loading');
+
+  if(state === 'loading') {
+    // Reset and restart animation
+    const bar = document.getElementById('loadingBar');
+    bar.style.animation = 'none';
+    requestAnimationFrame(() => {
+      bar.style.animation = 'loadBar 3.2s ease-in-out forwards';
+    });
+  }
+}
+
+// ─── HISTORY STRIP ───
+function addToHistory(url) {
+  state.history.unshift(url);
+  for(let i = 0; i < 4; i++) {
+    const ph = document.getElementById('thumb-placeholder-' + i) || document.getElementById('thumb-' + i).querySelector('.thumb-placeholder');
+    const thumb = document.getElementById('thumb-' + i);
+    if(state.history[i]) {
+      const img = document.createElement('img');
+      img.src = state.history[i];
+      thumb.innerHTML = '';
+      thumb.appendChild(img);
+      if(i === 0) { thumb.classList.add('active'); }
+    }
+  }
+}
+
+// ─── TAB SWITCHING ───
+function setTab(tab) {
+  state.currentTab = tab;
+  ['txt2img','img2img','inpaint','canny'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
+  const uploadSection = document.getElementById('upload-section');
+  uploadSection.style.display = ['img2img','inpaint','canny'].includes(tab) ? 'block' : 'none';
+}
+
+// ─── PARAMETER UPDATES ───
+function updateParam(id, val) {
+  document.getElementById(id).textContent = val;
+}
+
+function updateCharCount() {
+  const len = document.getElementById('promptInput').value.length;
+  document.getElementById('charCount').textContent = len + ' / 500';
+}
+
+function selectChip(el, group) {
+  const parent = el.closest('.chips') || el.parentElement;
+  parent.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  if(group === 'style') state.selectedStyle = el.textContent;
+}
+
+function selectRes(el, res) {
+  document.querySelectorAll('.res-opt').forEach(r => r.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedRes = res;
+}
+
+// ─── NEGATIVE PROMPT ───
+function toggleNeg() {
+  const area = document.getElementById('negArea');
+  const toggle = document.getElementById('negToggle');
+  area.classList.toggle('open');
+  toggle.classList.toggle('open');
+  document.getElementById('negArrow').textContent = area.classList.contains('open') ? '▼' : '▶';
+}
+
+// ─── MODEL CYCLING ───
+function cycleModel() {
+  state.currentModel = (state.currentModel + 1) % MODELS.length;
+  document.getElementById('model-name').textContent = MODELS[state.currentModel];
+  showToast('⟳', 'Model: ' + MODELS[state.currentModel]);
+}
+
+// ─── FILE UPLOAD ───
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.add('dragover');
+}
+function handleDragLeave(e) {
+  document.getElementById('uploadZone').classList.remove('dragover');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if(file) processUpload(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if(file) processUpload(file);
+}
+function processUpload(file) {
+  if(!file.type.startsWith('image/')) { showToast('⚠', 'Please upload an image file'); return; }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('uploadIcon').textContent = '✓';
+    document.getElementById('uploadText').textContent = file.name;
+    showToast('✓', 'Image loaded: ' + file.name);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── RANDOM PROMPT ───
+function randomPrompt() {
+  const prompt = SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
+  document.getElementById('promptInput').value = prompt;
+  updateCharCount();
+  document.getElementById('promptInput').focus();
+  showToast('⟳', 'Inspiration loaded');
+}
+
+// ─── ENHANCE MODAL ───
+function openEnhanceModal() {
+  const current = document.getElementById('promptInput').value;
+  document.getElementById('enhanceInput').value = current;
+  document.getElementById('enhanceModal').classList.add('visible');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('visible');
+}
+async function runEnhance() {
+  const input = document.getElementById('enhanceInput').value.trim();
+  if(!input) { showToast('⚠', 'Enter a prompt to enhance'); return; }
+  const btn = document.querySelector('.modal-confirm');
+  btn.textContent = '◌ Enhancing…';
+  btn.disabled = true;
+  try {
+    const result = await apiEnhancePrompt(input);
+    document.getElementById('promptInput').value = result.enhanced_prompt;
+    updateCharCount();
+    closeModal('enhanceModal');
+    showToast('✦', 'Prompt enhanced!');
+  } catch(e) {
+    showToast('⚠', 'Enhancement failed');
+  } finally {
+    btn.textContent = 'Enhance →';
+    btn.disabled = false;
+  }
+}
+
+// ─── POST-PROCESS ACTIONS ───
+async function callVariations() {
+  const imgSrc = document.getElementById('outputImg').src;
+  if(!imgSrc) return;
+  showToast('⟳', 'Generating variations…');
+  showState('loading');
+  state.isGenerating = true;
+  const result = await apiVariations({ image_url: imgSrc, count: 4 });
+  if(result.success) { displayResult(result.image_url); addToHistory(result.image_url); }
+  state.isGenerating = false;
+}
+
+async function callUpscale() {
+  const imgSrc = document.getElementById('outputImg').src;
+  if(!imgSrc) return;
+  showToast('⊞', 'Upscaling 4×…');
+  const result = await apiUpscale({ image_b64: imgSrc, scale_factor: 4 });
+  if(result.success) showToast('✓', '4× upscale complete');
+}
+
+function callEdit() {
+  setTab('inpaint');
+  switchMode('edit');
+  showToast('◈', 'Edit mode — paint a mask over the area to edit');
+}
+
+function downloadImage() {
+  const src = document.getElementById('outputImg').src;
+  if(!src || src === '') { showToast('⚠', 'No image to download'); return; }
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = 'imaginex-' + Date.now() + '.png';
+  a.click();
+  showToast('⤓', 'Downloading image…');
+}
+
+async function copyToClipboard() {
+  const src = document.getElementById('outputImg').src;
+  if(!src) return;
+  try {
+    const r = await fetch(src);
+    const blob = await r.blob();
+    await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+    showToast('⧉', 'Copied to clipboard');
+  } catch(e) {
+    showToast('⚠', 'Copy not supported in this browser');
+  }
+}
+
+// ─── MODE SWITCHING ───
+function switchMode(mode) {
+  state.currentMode = mode;
+  const titles = { generate: 'Text → Image', edit: 'Image Edit', upscale: '4× Upscale' };
+  document.getElementById('mode-title').textContent = titles[mode] || 'Text → Image';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  showToast('◈', titles[mode] || 'Generate');
+}
+
+function openGallery() { showToast('◫', 'Gallery — connect to /api/v1/history'); }
+function openSettings() { showToast('⚙', 'Settings panel coming soon'); }
+function triggerNewGeneration() { showState('idle'); state.history = []; }
+function toggleFullscreen() {
+  if(!document.fullscreenElement) { document.documentElement.requestFullscreen(); }
+  else { document.exitFullscreen(); }
+}
+
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light-theme');
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) {
+    btn.innerHTML = isLight ? '☾' : '☼';
+    btn.title = isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode';
+  }
+  localStorage.setItem('theme', isLight ? 'light' : 'dark');
+}
+
+// ─── ENDPOINTS PANEL ───
+function toggleEndpoints() {
+  document.getElementById('endpointsPanel').classList.toggle('open');
+}
+
+// ─── TOAST ───
+let toastTimeout;
+function showToast(icon, msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+// ─── KEYBOARD SHORTCUTS ───
+document.addEventListener('keydown', (e) => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(); }
+  if(e.key === 'Escape') {
+    document.getElementById('enhanceModal').classList.remove('visible');
+    document.getElementById('endpointsPanel').classList.remove('open');
+  }
+});
+
+// ─── CLOSE MODAL ON OVERLAY CLICK ───
+document.getElementById('enhanceModal').addEventListener('click', function(e) {
+  if(e.target === this) closeModal('enhanceModal');
+});
+
+// ─── INIT ───
+document.addEventListener('DOMContentLoaded', () => {
+  // Load saved theme
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme === 'light') {
+    document.body.classList.add('light-theme');
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) {
+      btn.innerHTML = '☾';
+      btn.title = 'Switch to Dark Mode';
+    }
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', generate);
+  showState('idle');
+  showToast('✦', 'ImagineX ready · Ctrl+Enter to generate');
+});
+</script>
+
+<!-- Generate Button inserted after full DOM parse -->
+<script>
+(function injectGenerateBtn() {
+  const section = document.createElement('div');
+  section.className = 'generate-section';
+  section.innerHTML = `
+    <button class="btn-generate" id="generateBtn">✦ Generate</button>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="randomPrompt()">⟳ Inspire</button>
+      <button class="btn-secondary" onclick="showToast('◌', 'Queued for batch processing…')">⊞ Queue</button>
+      <button class="btn-secondary" onclick="showState('idle')">✕ Clear</button>
+    </div>
+  `;
+  document.querySelector('.panel-left').appendChild(section);
+})();
+</script>
+</body>
+</html>
