@@ -15,3 +15,6 @@ build/
 
 # Local configuration containing sensitive API keys
 .env
+
+# Generated images
+outputs/
